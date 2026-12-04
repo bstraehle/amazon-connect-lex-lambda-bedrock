@@ -1,6 +1,6 @@
 {
   "FunctionName": "demo-bank",
-  "Runtime": "nodejs22.x",
+  "Runtime": "nodejs24.x",
   "Architectures": [
     "x86_64"
   ],

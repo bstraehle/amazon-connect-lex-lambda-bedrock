@@ -1,0 +1,130 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LexPolly",
+      "Effect": "Allow",
+      "Action": [
+        "polly:SynthesizeSpeech"
+      ],
+      "Resource": [
+        "*"
+      ]
+    },
+    {
+      "Sid": "TestSetDataUploadWithEncryptionOnly",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::amazon-connect-*/*/lex_testworkbench/test_set/*",
+        "arn:aws:s3:::amazon-connect-*/*/lex_testworkbench/test_execution/*",
+        "arn:aws:s3:::amazon-connect-*/*/lex_testworkbench/test_set_discrepancy_report/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "s3:x-amz-server-side-encryption": "aws:kms",
+          "aws:ResourceAccount": "819097794827"
+        }
+      }
+    },
+    {
+      "Sid": "TestSetDataRead",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::amazon-connect-*/*/lex_testworkbench/test_set/*",
+        "arn:aws:s3:::amazon-connect-*/*/lex_testworkbench/test_execution/*",
+        "arn:aws:s3:::amazon-connect-*/*/lex_testworkbench/test_set_discrepancy_report/*",
+        "arn:aws:s3:::amazon-connect-*/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceAccount": "819097794827"
+        }
+      }
+    },
+    {
+      "Sid": "TestSetListS3Objects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::amazon-connect-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceAccount": "819097794827"
+        }
+      }
+    },
+    {
+      "Sid": "LexS3ReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObjectVersion",
+        "s3:GetObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::amazon-connect-*/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceAccount": "819097794827"
+        }
+      }
+    },
+    {
+      "Sid": "LexWorkBenchRuntime",
+      "Effect": "Allow",
+      "Action": [
+        "lex:RecognizeText",
+        "lex:RecognizeUtterance",
+        "lex:StartConversation"
+      ],
+      "Resource": "arn:aws:lex:us-west-2:819097794827:bot-alias*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/AmazonConnectEnabled": "True"
+        }
+      }
+    },
+    {
+      "Sid": "CloudWatchPolicyID",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:*:819097794827:log-group:/aws/connect/*:*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchFilterEventsID",
+      "Effect": "Allow",
+      "Action": [
+        "logs:FilterLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-west-2:819097794827:log-group:/aws/connect/*:*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchFilterEventsLogGroupID",
+      "Effect": "Allow",
+      "Action": [
+        "logs:FilterLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-west-2:819097794827:log-group:/aws/connect/*"
+      ]
+    }
+  ]
+}
