@@ -810,12 +810,14 @@ function initSpeechRecognition() {
 	}
 	
 	recognitionSupported = true;
+	var recognitionHeard = false;
 	recognition = new SpeechRecognition();
 	recognition.continuous = false;
 	recognition.interimResults = true;
 	recognition.lang = 'en-US';
 	
 	recognition.onstart = function() {
+		recognitionHeard = false;
 		setMicState(true);
 		showHint('Listening...');
 	};
@@ -828,6 +830,7 @@ function initSpeechRecognition() {
 		
 		var wisdomInput = document.getElementById('wisdom');
 		if (wisdomInput && transcript) {
+			recognitionHeard = true;
 			wisdomInput.value = transcript;
 			updateInputHint();
 		}
@@ -853,10 +856,12 @@ function initSpeechRecognition() {
 			showHint('');
 		}
 		var wisdomInput = document.getElementById('wisdom');
-		if (wisdomInput) {
-			if (wisdomInput.value && wisdomInput.value.trim() && !isBusy) {
-				pushChat();
-			}
+		if (!wisdomInput) {
+			return;
+		}
+		// Only send what was just said; a run without speech leaves the input as the user left it.
+		if (recognitionHeard && wisdomInput.value.trim() && !isBusy) {
+			pushChat();
 		}
 	};
 }
