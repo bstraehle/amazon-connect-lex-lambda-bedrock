@@ -494,7 +494,8 @@ function showResponse(lexResponse) {
 	if (!lexResponse || !lexResponse.messages) return;
 	var messages = [];
 	var intent = lexResponse.sessionState && lexResponse.sessionState.intent && lexResponse.sessionState.intent.name;
-	if (intent === 'TransferToAgent') {
+	var replaced = intent === 'TransferToAgent';
+	if (replaced) {
 		// Only the phone line routes to a person; the web chat can't hand off, so give the number instead.
 		lexResponse = { messages: [{ content: 'I cannot connect you to a person from the website. To talk to a DemoBank representative, call **1-415-354-9843** and say "agent".' }] };
 	}
@@ -506,7 +507,15 @@ function showResponse(lexResponse) {
 	if (messages.length > 0) {
 		var fullText = messages.join(' ');
 		appendMessage('lexResponse', messages, { asMarkdown: true, elementTag: 'div' });
-		speakReply(fullText);
+		if (replaced) {
+			// the speech service reads Lex's own reply, which has no phone number: use the browser voice
+			if (!isMuted) {
+				stopSpeaking();
+				speakText(fullText.replace(/\*\*/g, ''));
+			}
+		} else {
+			speakReply(fullText);
+		}
 	}
 }
 
@@ -783,7 +792,7 @@ function sendUtterance(audio) {
 				data.audioStream.transformToByteArray().catch(function() {});
 			}
 
-			Promise.all([decodeLexField(data.inputTranscript), decodeLexField(data.messages)]).then(function(fields) {
+			Promise.all([decodeLexField(data.inputTranscript), decodeLexField(data.messages), decodeLexField(data.sessionState)]).then(function(fields) {
 				var transcript = fields[0];
 				if (!transcript) {
 					showHint('Sorry, I did not catch that. Please try again.', true);
@@ -795,7 +804,7 @@ function sendUtterance(audio) {
 				historyIndex = chatHistory.length;
 				temporaryInput = '';
 				appendMessage('userRequest', transcript);
-				showResponse({ messages: fields[1] });
+				showResponse({ messages: fields[1], sessionState: fields[2] });
 			}).then(resolve, reject);
 		});
 	});
