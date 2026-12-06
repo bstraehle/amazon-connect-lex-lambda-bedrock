@@ -248,9 +248,9 @@ function playReplyAudio(run, part, pending, text) {
 			return;
 		}
 		console.error('Reply audio error:', error);
-		if (part === 0) {
-			speakText(text);
-		}
+		// Any part can fail (e.g. the hourly speech budget): restart the whole reply with the browser voice
+		// rather than leaving it cut off midway.
+		speakText(text);
 	});
 }
 
@@ -493,6 +493,12 @@ function pushChat() {
 function showResponse(lexResponse) {
 	if (!lexResponse || !lexResponse.messages) return;
 	var messages = [];
+	var intent = lexResponse.sessionState && lexResponse.sessionState.intent && lexResponse.sessionState.intent.name;
+	var replaced = intent === 'TransferToAgent';
+	if (replaced) {
+		// Only the phone line routes to a person; the web chat can't hand off, so give the number instead.
+		lexResponse = { messages: [{ content: 'I cannot connect you to a person from the website. To talk to a DemoBank representative, call **1-415-354-9843** and say "agent".' }] };
+	}
 	lexResponse.messages.forEach(function(message) {
 		if (message && message.content) {
 			messages.push(stripSsml(message.content));
@@ -501,7 +507,15 @@ function showResponse(lexResponse) {
 	if (messages.length > 0) {
 		var fullText = messages.join(' ');
 		appendMessage('lexResponse', messages, { asMarkdown: true, elementTag: 'div' });
-		speakReply(fullText);
+		if (replaced) {
+			// the speech service reads Lex's own reply, which has no phone number: use the browser voice
+			if (!isMuted) {
+				stopSpeaking();
+				speakText(fullText.replace(/\*\*/g, ''));
+			}
+		} else {
+			speakReply(fullText);
+		}
 	}
 }
 
@@ -778,7 +792,7 @@ function sendUtterance(audio) {
 				data.audioStream.transformToByteArray().catch(function() {});
 			}
 
-			Promise.all([decodeLexField(data.inputTranscript), decodeLexField(data.messages)]).then(function(fields) {
+			Promise.all([decodeLexField(data.inputTranscript), decodeLexField(data.messages), decodeLexField(data.sessionState)]).then(function(fields) {
 				var transcript = fields[0];
 				if (!transcript) {
 					showHint('Sorry, I did not catch that. Please try again.', true);
@@ -790,7 +804,7 @@ function sendUtterance(audio) {
 				historyIndex = chatHistory.length;
 				temporaryInput = '';
 				appendMessage('userRequest', transcript);
-				showResponse({ messages: fields[1] });
+				showResponse({ messages: fields[1], sessionState: fields[2] });
 			}).then(resolve, reject);
 		});
 	});
