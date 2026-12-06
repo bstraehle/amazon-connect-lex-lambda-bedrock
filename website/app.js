@@ -248,9 +248,9 @@ function playReplyAudio(run, part, pending, text) {
 			return;
 		}
 		console.error('Reply audio error:', error);
-		if (part === 0) {
-			speakText(text);
-		}
+		// Any part can fail (e.g. the hourly speech budget): restart the whole reply with the browser voice
+		// rather than leaving it cut off midway.
+		speakText(text);
 	});
 }
 
@@ -493,6 +493,11 @@ function pushChat() {
 function showResponse(lexResponse) {
 	if (!lexResponse || !lexResponse.messages) return;
 	var messages = [];
+	var intent = lexResponse.sessionState && lexResponse.sessionState.intent && lexResponse.sessionState.intent.name;
+	if (intent === 'TransferToAgent') {
+		// Only the phone line routes to a person; the web chat can't hand off, so give the number instead.
+		lexResponse = { messages: [{ content: 'I cannot connect you to a person from the website. To talk to a DemoBank representative, call **1-415-354-9843** and say "agent".' }] };
+	}
 	lexResponse.messages.forEach(function(message) {
 		if (message && message.content) {
 			messages.push(stripSsml(message.content));
